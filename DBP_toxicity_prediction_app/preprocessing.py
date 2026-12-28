@@ -150,16 +150,25 @@ def _reference_fingerprints(reference_smiles: tuple[str, ...]):
     return tuple(fingerprints)
 
 
-def maximum_tanimoto_similarity(
+def calculate_tanimoto_similarity(
     molecule: Chem.Mol,
     reference_smiles: list[str],
-) -> float:
-    """Return maximum Morgan–Tanimoto similarity to the training chemicals."""
+) -> tuple[float, float]:
+    """Return maximum and mean Tanimoto similarity to training chemicals."""
+
     if not reference_smiles:
-        raise RuntimeError("No training compounds are available for similarity checking.")
+        raise RuntimeError(
+            "No training compounds are available for similarity checking."
+        )
+
     query_fingerprint = _morgan_generator().GetFingerprint(molecule)
+
     similarities = DataStructs.BulkTanimotoSimilarity(
         query_fingerprint,
         list(_reference_fingerprints(tuple(reference_smiles))),
     )
-    return float(max(similarities))
+
+    max_similarity = float(np.max(similarities))
+    mean_similarity = float(np.mean(similarities))
+
+    return max_similarity, mean_similarity
