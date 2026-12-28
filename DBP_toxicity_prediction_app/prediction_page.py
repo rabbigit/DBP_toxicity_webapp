@@ -254,7 +254,7 @@ st.markdown(
         <p>
             Predict a toxicity value from molecular structure, endpoint, and cell/test
             system using selected Mordred descriptors and a LightGBM regression model.
-            Each result includes maximum structural similarity to the training compounds.
+            Each result includes maximum and mean structural similarities to the training compounds.
         </p>
     </div>
     """,
@@ -363,7 +363,7 @@ with prediction_tab:
 with batch_tab:
     st.markdown('<div class="section-title">Batch prediction</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div class="section-copy">Upload multiple chemicals and download predictions with maximum similarity values.</div>',
+        '<div class="section-copy">Upload multiple chemicals and download predictions with maximum and mean Tanimoto similarities.</div>',
         unsafe_allow_html=True,
     )
     template = pd.DataFrame(
@@ -415,6 +415,7 @@ with batch_tab:
                             "Canonical SMILES": output["canonical_smiles"],
                             "Predicted Value": output["prediction"],
                             "Maximum Tanimoto Similarity": output["maximum_similarity"],
+                            "Mean Tanimoto Similarity": output["mean_similarity"],
                             "Out-of-range descriptor count": len(
                                 output["outside_descriptors"]
                             ),
@@ -427,6 +428,7 @@ with batch_tab:
                             "Canonical SMILES": "",
                             "Predicted Value": None,
                             "Maximum Tanimoto Similarity": None,
+                            "Mean Tanimoto Similarity": None,
                             "Out-of-range descriptor count": None,
                             "Status": str(error),
                         }
@@ -482,7 +484,7 @@ with information_tab:
             3. Encode endpoint and cell/test system.
             4. Align all features to the exact training order.
             5. Predict `Value` using LightGBM.
-            6. Calculate maximum Morgan–Tanimoto similarity.
+            6. Calculate maximum and mean Morgan–Tanimoto similarities.
             """
         )
     with encoding_col:
