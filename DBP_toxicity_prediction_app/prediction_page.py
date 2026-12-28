@@ -13,7 +13,7 @@ from preprocessing import (
     ENDPOINT_MAPPING,
     build_feature_frame,
     count_outside_training_range,
-    maximum_tanimoto_similarity,
+    calculate_tanimoto_similarity,
 )
 
 
@@ -38,7 +38,7 @@ def predict_one(bundle: dict, smiles: str, endpoint: str, cell: str) -> dict:
         descriptor_names=bundle["descriptor_names"],
     )
     prediction = float(bundle["model"].predict(frame)[0])
-    similarity = maximum_tanimoto_similarity(
+    max_similarity, mean_similarity = calculate_tanimoto_similarity(
         molecule,
         bundle["ad_reference_smiles"],
     )
@@ -49,7 +49,8 @@ def predict_one(bundle: dict, smiles: str, endpoint: str, cell: str) -> dict:
     )
     return {
         "prediction": prediction,
-        "maximum_similarity": similarity,
+        "maximum_similarity": max_similarity,
+        "mean_similarity": mean_similarity,
         "canonical_smiles": canonical,
         "molecule": molecule,
         "outside_descriptors": outside,
@@ -261,17 +262,6 @@ st.markdown(
 )
 
 with st.sidebar:
-    st.markdown("## Model snapshot")
-    render_metric_card("Test R²", f"{metrics['r2']:.2f}")
-    render_metric_card("Test RMSE", f"{metrics['rmse']:.2f}")
-    st.markdown("---")
-    st.markdown("**Training records**")
-    st.write(f"{metrics['training_rows']:,}")
-    st.markdown("**Selected descriptors**")
-    st.write(f"{len(bundle['descriptor_names'])}")
-    st.markdown("**Similarity method**")
-    st.write("Morgan radius 2 · 2,048 bits · Tanimoto")
-    st.markdown("---")
     st.caption(
         "Research-use predictor. Interpret outputs together with validation, "
         "study limitations, and experimental evidence."
@@ -323,25 +313,35 @@ with prediction_tab:
                 st.image(image, width="stretch")
 
             with result_col:
+                render_metric_card(
+                    "Predicted Value",
+                    f"{result['prediction']:.4f}",
+                )
+
                 metric_col1, metric_col2 = st.columns(2)
+
                 with metric_col1:
-                    render_metric_card(
-                        "Predicted Value", f"{result['prediction']:.4f}"
-                    )
-                with metric_col2:
                     render_metric_card(
                         "Maximum Tanimoto similarity",
                         f"{result['maximum_similarity']:.3f}",
+                    )
+
+                with metric_col2:
+                    render_metric_card(
+                        "Mean Tanimoto similarity",
+                        f"{result['mean_similarity']:.3f}",
                     )
                 st.markdown("**Canonical SMILES**")
                 st.code(result["canonical_smiles"], language=None)
                 st.markdown(
                     """
                     <div class="method-note">
-                        Similarity is the maximum Tanimoto coefficient between the
-                        submitted molecule and all unique training compounds using
-                        Morgan fingerprints (radius 2, 2,048 bits). If the similarity
-                        value is 1, it indicates the DBP is present in the training data. 
+                        Maximum and mean Tanimoto similarities represent the highest
+                        and average structural similarities, respectively, between
+                        the submitted molecule and all unique training compounds.
+                        Similarities are calculated using Morgan fingerprints
+                        (radius 2, 2,048 bits). A maximum similarity of 1 indicates
+                        an identical fingerprint to a training compound. 
                     </div>
                     """,
                     unsafe_allow_html=True,
